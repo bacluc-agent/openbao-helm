@@ -1,0 +1,15 @@
+{{- $subChartRootObject := dict "Values" .Values.openbao "Release" .Release }}
+apiVersion: appcat.vshn.io/v1
+kind: ObjectBucket
+metadata:
+  name: {{ .Release.Name }}-backup
+  namespace: {{ include "openbao.namespace" $subChartRootObject }}
+  annotations:
+    "helm.sh/resource-policy": keep
+spec:
+  parameters:
+    region: {{ .Values.env.BACKUP_OBJECTBUCKET_REGION }}
+    security:
+      deletionProtection: true
+  writeConnectionSecretToRef:
+    name: k8up-repo

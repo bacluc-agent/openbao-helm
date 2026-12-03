@@ -1,0 +1,67 @@
+ingress:
+  enabled: true
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-production
+  className: "openshift-default"
+  labels: {}
+  pathType: Prefix
+openbao:
+  global:
+    openshift: true
+  csi:
+    enabled: false
+    agent:
+      enabled: false
+  ui:
+    enabled: true
+  injector:
+    enabled: false
+  server:
+    authDelegator:
+      enabled: false
+    image:
+      # renovate: datasource=docker depName=docker.io/openbao/openbao
+      tag: 2.7.2@sha256:5046911075e137e154ce49ab051502f4ec7cf367d484ae4a4dce665d9b90561f
+    updateStrategyType: RollingUpdate
+    extraSecretEnvironmentVars:
+      - envName: SEAL_SECRET
+        # needs to have the same prefix as the release
+        secretName: "dev-seal"
+        secretKey: SEAL_SECRET
+    standalone:
+      config: |
+        ui = true
+
+        listener "tcp" {
+          tls_disable = 1
+          address = "[::]:8200"
+          cluster_address = "[::]:8201"
+        }
+
+        # Enable unauthenticated metrics access (necessary for Prometheus Operator)
+        #telemetry {
+        #  unauthenticated_metrics_access = "true"
+        #}
+
+        storage "raft" {
+          path = "/openbao/data"
+        }
+
+        seal "static" {
+          current_key_id = "20250606-1"
+          current_key = "env://SEAL_SECRET"
+        }
+    dataStorage:
+      annotations:
+        k8up.io/backup: "false"
+
+env:
+
+server:
+  networkPolicy:
+    enabled: true
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: syn-external-secrets-operator

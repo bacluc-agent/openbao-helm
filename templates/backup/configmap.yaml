@@ -1,0 +1,33 @@
+{{- $subChartRootObject := dict "Values" .Values.openbao "Release" .Release }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-backup
+  namespace: {{ include "openbao.namespace" $subChartRootObject }}
+data:
+  create-backup.sh: |
+    #!/bin/sh
+    set -euf
+
+    JWT=$(cat "${TOKEN_PATH:=/var/run/secrets/kubernetes.io/serviceaccount/token}")
+    export BAO_ADDR="http://{{ .Release.Name }}-openbao:8200"
+    echo "Authenticate with bao"
+    export BAO_TOKEN=$(bao write -field=token "auth/kubernetes/login" role="backup" jwt="${JWT}")
+
+    echo "Requesting snapshot from $BAO_ADDR"
+    SNAPSHOT="/tmp/openbao-snapshot.archive"
+    bao operator raft snapshot save "$SNAPSHOT" >&2
+
+    test -s "$SNAPSHOT"
+    touch /tmp/done
+    sleep infinity
+  print-backup.sh: |
+    #!/bin/sh
+    set -euf
+
+    SNAPSHOT="/tmp/openbao-snapshot.archive"
+    DONE="/tmp/done"
+    while [ ! -f "$DONE" ]; do
+      sleep 1
+    done
+    cat $SNAPSHOT

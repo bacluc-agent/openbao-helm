@@ -1,0 +1,30 @@
+{{- $subChartRootObject := dict "Values" .Values.openbao "Release" .Release }}
+apiVersion: k8up.io/v1
+kind: PreBackupPod
+metadata:
+  name: {{ .Release.Name }}-backup
+  namespace: {{ include "openbao.namespace" $subChartRootObject }}
+spec:
+  backupCommand: /bin/sh /opt/backup-scripts/print-backup.sh
+  pod:
+    spec:
+      serviceAccountName: {{ .Release.Name }}-backup
+      containers:
+        - name: backup
+          image: quay.io/openbao/openbao:2.7.2@sha256:5046911075e137e154ce49ab051502f4ec7cf367d484ae4a4dce665d9b90561f
+          command: ["/opt/backup-scripts/create-backup.sh"]
+          envFrom:
+            - secretRef:
+                name: k8up-repo
+          volumeMounts:
+            - name: backup
+              mountPath: /tmp
+            - name: scripts
+              mountPath: /opt/backup-scripts
+      volumes:
+        - name: scripts
+          configMap:
+            name: {{ .Release.Name }}-backup
+            defaultMode: 0555
+        - name: backup
+          emptyDir: {}

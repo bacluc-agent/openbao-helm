@@ -1,0 +1,15 @@
+apiVersion: v2
+name: openbao
+description: A Helm chart for Kubernetes
+
+type: application
+
+version: 0.1.0
+
+# renovate: datasource=docker depName=docker.io/openbao/openbao
+appVersion: "2.7.2@sha256:5046911075e137e154ce49ab051502f4ec7cf367d484ae4a4dce665d9b90561f"
+
+dependencies:
+  - name: openbao
+    version: 0.30.6
+    repository: oci://ghcr.io/openbao/charts
